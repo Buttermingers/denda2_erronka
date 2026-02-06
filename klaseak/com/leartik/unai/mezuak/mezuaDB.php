@@ -5,46 +5,34 @@ require_once __DIR__ . '/mezuak.php';
 
 class MezuaDB
 {
-    private $db_path;
     private $konexioa;
 
     public function __construct()
     {
         $rootDir = realpath(__DIR__ . DIRECTORY_SEPARATOR . '..' . DIRECTORY_SEPARATOR . '..' . DIRECTORY_SEPARATOR . '..' . DIRECTORY_SEPARATOR . '..' . DIRECTORY_SEPARATOR . '..');
-        $this->db_path = $rootDir . DIRECTORY_SEPARATOR . 'db' . DIRECTORY_SEPARATOR . 'dendadb.sqlite';
+        require_once $rootDir . '/db/DB.php';
+        $this->konexioa = DB::connect();
+    }
 
+    public function gehitu(Mezua $mezua): bool
+    {
         try {
-            if (!file_exists(dirname($this->db_path))) {
-                mkdir(dirname($this->db_path), 0775, true);
-            }
+            $sql = "INSERT INTO mezuak (mezua, izena, emaila, erantzunda) 
+                VALUES (:mezua, :izena, :emaila, :erantzunda)";
+            $stmt = $this->konexioa->prepare($sql);
 
-            $this->konexioa = new PDO("sqlite:" . $this->db_path);
-            $this->konexioa->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+            $stmt->bindValue(':mezua', $mezua->getMezua());
+            $stmt->bindValue(':izena', $mezua->getIzena());
+            $stmt->bindValue(':emaila', $mezua->getEmaila());
+            $stmt->bindValue(':erantzunda', $mezua->getErantzunda() ? 1 : 0, PDO::PARAM_INT);
+
+            return $stmt->execute();
 
         } catch (PDOException $e) {
-            die("Konexio errorea: " . $e->getMessage());
+            error_log("Errorea mezua gehitzean: " . $e->getMessage());
+            return false;
         }
     }
-
-  public function gehitu(Mezua $mezua): bool
-{
-    try {
-        $sql = "INSERT INTO mezuak (mezua, izena, emaila, erantzunda) 
-                VALUES (:mezua, :izena, :emaila, :erantzunda)";
-        $stmt = $this->konexioa->prepare($sql);
-
-        $stmt->bindValue(':mezua', $mezua->getMezua());
-        $stmt->bindValue(':izena', $mezua->getIzena());
-        $stmt->bindValue(':emaila', $mezua->getEmaila());
-        $stmt->bindValue(':erantzunda', $mezua->getErantzunda() ? 1 : 0, PDO::PARAM_INT);
-
-        return $stmt->execute();
-
-    } catch (PDOException $e) {
-        error_log("Errorea mezua gehitzean: " . $e->getMessage());
-        return false;
-    }
-}
 
 
     public function getMezuak(): array
@@ -62,7 +50,7 @@ class MezuaDB
                 $mezua->setMezua($row['mezua']);
                 $mezua->setIzena($row['izena']);
                 $mezua->setEmaila($row['emaila']);
-                $mezua->setErantzunda((bool)$row['erantzunda']);
+                $mezua->setErantzunda((bool) $row['erantzunda']);
                 $mezuak[] = $mezua;
             }
 
@@ -91,7 +79,7 @@ class MezuaDB
                 $mezua->setMezua($row['mezua']);
                 $mezua->setIzena($row['izena']);
                 $mezua->setEmaila($row['emaila']);
-                $mezua->setErantzunda((bool)$row['erantzunda']);
+                $mezua->setErantzunda((bool) $row['erantzunda']);
                 return $mezua;
             }
 
@@ -125,7 +113,7 @@ class MezuaDB
                     emaila = :emaila, 
                     erantzunda = :erantzunda 
                     WHERE id = :id";
-            
+
             $stmt = $this->konexioa->prepare($sql);
 
             $stmt->bindValue(':mezua', $mezua->getMezua());

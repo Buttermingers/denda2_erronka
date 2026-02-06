@@ -4,25 +4,13 @@ require_once __DIR__ . '/produktuak.php';
 
 class ProduktuaDB
 {
-    private $db_path;
     private $konexioa;
 
     public function __construct()
     {
         $rootDir = realpath(__DIR__ . DIRECTORY_SEPARATOR . '..' . DIRECTORY_SEPARATOR . '..' . DIRECTORY_SEPARATOR . '..' . DIRECTORY_SEPARATOR . '..' . DIRECTORY_SEPARATOR . '..');
-        $this->db_path = $rootDir . DIRECTORY_SEPARATOR . 'db' . DIRECTORY_SEPARATOR . 'dendadb.sqlite';
-
-        try {
-            if (!file_exists(dirname($this->db_path))) {
-                mkdir(dirname($this->db_path), 0775, true);
-            }
-
-            $this->konexioa = new PDO("sqlite:" . $this->db_path);
-            $this->konexioa->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-
-        } catch (PDOException $e) {
-            die("Konexio errorea: " . $e->getMessage());
-        }
+        require_once $rootDir . '/db/DB.php';
+        $this->konexioa = DB::connect();
     }
 
     private function mapProduktua(array $row): Produktua

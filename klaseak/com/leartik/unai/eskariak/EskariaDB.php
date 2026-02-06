@@ -7,59 +7,13 @@ require_once __DIR__ . '/../produktuak/produktuak.php';
 
 class EskariaDB
 {
-    private $db_path;
     private $konexioa;
 
     public function __construct()
     {
         $rootDir = realpath(__DIR__ . DIRECTORY_SEPARATOR . '..' . DIRECTORY_SEPARATOR . '..' . DIRECTORY_SEPARATOR . '..' . DIRECTORY_SEPARATOR . '..' . DIRECTORY_SEPARATOR . '..');
-        $this->db_path = $rootDir . DIRECTORY_SEPARATOR . 'db' . DIRECTORY_SEPARATOR . 'dendadb.sqlite';
-
-        try {
-            if (!file_exists(dirname($this->db_path))) {
-                mkdir(dirname($this->db_path), 0775, true);
-            }
-
-            $this->konexioa = new PDO("sqlite:" . $this->db_path);
-            $this->konexioa->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-
-            $this->createTablesIfNotExists();
-
-        } catch (PDOException $e) {
-            die("Konexio errorea: " . $e->getMessage());
-        }
-    }
-
-    private function createTablesIfNotExists()
-    {
-        // Table for Eskaria (Header)
-        // Store bezeroa data here (denormalized) as per requirement discussion, 
-        // to simplify retrieval and follow snapshots.
-        // OR better: create a 'bezeroak' table and link it? 
-        // The plan said: "expand eskariak table to include all Bezeroa fields".
-
-        $sqlEskaria = "CREATE TABLE IF NOT EXISTS eskariak (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            data TEXT,
-            izena TEXT,
-            abizenak TEXT,
-            helbidea TEXT,
-            herria TEXT,
-            postaKodea INTEGER,
-            probintzia TEXT,
-            emaila TEXT
-        )";
-        $this->konexioa->exec($sqlEskaria);
-
-        // Table for Details
-        $sqlDetaileak = "CREATE TABLE IF NOT EXISTS eskaria_detaileak (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            eskaria_id INTEGER,
-            produktua_id INTEGER,
-            kopurua INTEGER,
-            FOREIGN KEY(eskaria_id) REFERENCES eskariak(id)
-        )";
-        $this->konexioa->exec($sqlDetaileak);
+        require_once $rootDir . '/db/DB.php';
+        $this->konexioa = DB::connect();
     }
 
     public function insertEskaria(Eskaria $eskaria): int
